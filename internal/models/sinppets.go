@@ -18,7 +18,17 @@ type SnippetModel struct {
 }
 
 func (m *SnippetModel) Insert(title, content string, expires int) (int, error) {
-	return 0, nil
+	var id int
+	query := `INSERT INTO snippets (title, content, created, expires)
+	VALUES($1, $2, NOW(), NOW() + INTERVAL '1 day' * $3)
+	RETURNING id`
+
+	err := m.DB.QueryRow(query, title, content, expires).Scan(&id)
+	if err != nil {
+		return 0, err
+	}
+
+	return id, nil
 }
 
 func (m *SnippetModel) Get(id int) (Snippet, error) {
