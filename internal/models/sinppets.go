@@ -1,9 +1,12 @@
 package models
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Snippet struct {
@@ -15,7 +18,7 @@ type Snippet struct {
 }
 
 type SnippetModel struct {
-	DB *sql.DB
+	DB *pgxpool.Pool
 }
 
 func (m *SnippetModel) Insert(title, content string, expires int) (int, error) {
@@ -24,7 +27,7 @@ func (m *SnippetModel) Insert(title, content string, expires int) (int, error) {
 	VALUES($1, $2, NOW(), NOW() + INTERVAL '1 day' * $3)
 	RETURNING id`
 
-	err := m.DB.QueryRow(query, title, content, expires).Scan(&id)
+	err := m.DB.QueryRow(context.Background(), query, title, content, expires).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -37,7 +40,7 @@ func (m *SnippetModel) Get(id int) (Snippet, error) {
 	query := `SELECT id, title, content, created, expires FROM snippets
 	WHERE expires > NOW() AND id = $1`
 
-	row := m.DB.QueryRow(query, id)
+	row := m.DB.QueryRow(context.Background(), query, id)
 
 	var snippet Snippet
 
@@ -57,7 +60,7 @@ func (m *SnippetModel) Latest() ([]Snippet, error) {
 	query := `SELECT id, title, content, created, expires FROM snippets
 	WHERE expires > NOW() ORDER BY id DESC LIMIT 10`
 
-	rows, err := m.DB.Query(query)
+	rows, err := m.DB.Query(context.Background(), query)
 	if err != nil {
 		return nil, err
 	}
