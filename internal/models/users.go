@@ -74,5 +74,11 @@ func (m *UserModel) Authenticate(email, password string) (int, error) {
 }
 
 func (m *UserModel) Exists(id int) (bool, error) {
-	return false, nil
+	var exist bool
+
+	stmt := "SELECT EXISTS (SELECT 1 from users WHERE id = $1)"
+
+	err := m.DB.QueryRow(context.Background(), stmt, id).Scan(&exist)
+
+	return exist, err
 }
